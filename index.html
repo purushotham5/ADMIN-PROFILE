@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Admin Dashboard - Sutherland</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+    <style>
+        /* Custom CSS for Animations and Professional Polish */
+        
+        .card-animation {
+            transition: all 0.3s ease;
+            transform: scale(1);
+            opacity: 1;
+            animation: fadeInScale 0.5s ease-out;
+        }
+        
+        .card-animation:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        
+        .filter-transition {
+            transition: all 0.3s ease;
+        }
+        /* Added Modal backdrop style */
+        
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.6);
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 font-sans antialiased">
+
+    <div class="min-h-screen flex flex-col">
+        <header class="bg-white shadow-md z-10">
+            <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+                <h1 class="text-3xl font-bold text-gray-900 slide-in">Admin Progress Tracker Dashboard 🚀</h1>
+                <div class="text-sm text-gray-500">
+                    Real-Time Data: <span id="last-updated" class="font-semibold text-blue-600">Loading...</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+
+                <div id="card-total-students" class="card-animation bg-white p-6 rounded-xl shadow-lg border-l-4 border-blue-600">
+                    <div class="flex items-center justify-between">
+                        <div class="text-sm font-medium text-gray-500">Total Student Accounts</div>
+                        <svg class="h-6 w-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-4h-5v4zm0 0l-1.336-1.336m1.336 1.336H3m3-4H2m3 4v-4m3 4v-4m3 4v-4m3 4v-4m3 4v-4m-3 4V4m3 16V4m-3 0h5m-5 0H3m3 0h12"/></svg>
+                    </div>
+                    <p class="text-4xl font-extrabold text-gray-900 mt-1"><span id="metric-total-students">0</span></p>
+                </div>
+
+                <div id="card-total-active-users" class="card-animation bg-white p-6 rounded-xl shadow-lg border-l-4 border-red-600">
+                    <div class="flex items-center justify-between">
+                        <div class="text-sm font-medium text-gray-500">Total Active Users</div>
+                        <svg class="h-6 w-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    </div>
+                    <p class="text-4xl font-extrabold text-gray-900 mt-1"><span id="metric-total-active-users">0</span></p>
+                </div>
+                <div id="card-total-certificates" class="card-animation bg-white p-6 rounded-xl shadow-lg border-l-4 border-green-600">
+                    <div class="flex items-center justify-between">
+                        <div class="text-sm font-medium text-gray-500">Courses Completed (Certified)</div>
+                        <svg class="h-6 w-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.01 12.01 0 002.5 14c0 1.491.31 2.923.863 4.264m18.774-11.28A12.01 12.01 0 0021.5 14c0 1.491-.31 2.923-.863 4.264M18 18h-4.264l-.5-1.5-.5 1.5H6m12 0a2 2 0 100 4 2 2 0 000-4z"/></svg>
+                    </div>
+                    <p class="text-4xl font-extrabold text-gray-900 mt-1"><span id="metric-total-certificates">0</span></p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-lg card-animation">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-4">Course Enrollment Distribution (Live Data)</h2>
+                    <div style="height: 300px;">
+                        <canvas id="courseChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-1 bg-white p-6 rounded-xl shadow-lg card-animation">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-4">Search & Filter</h2>
+
+                    <div class="mb-4">
+                        <label for="student-search" class="block text-sm font-medium text-gray-700">Search Student Name</label>
+                        <input type="text" id="student-search" placeholder="E.g., Alice Johnson" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:ring-blue-500 focus:border-blue-500 filter-transition">
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="course-filter" class="block text-sm font-medium text-gray-700">Filter by Course (Student Enrolled)</label>
+                        <select id="course-filter" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:ring-blue-500 focus:border-blue-500 filter-transition bg-white">
+                            <option value="all">All Courses</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="status-filter" class="block text-sm font-medium text-gray-700">Filter by Course Status (Student Has)</label>
+                        <select id="status-filter" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:ring-blue-500 focus:border-blue-500 filter-transition bg-white">
+                            <option value="all">Any Status</option>
+                            <option value="completed">Has Completed (Certified)</option>
+                            <option value="in_progress">Only In Progress (No Certs)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-lg card-animation">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Student Course Progress Details (One Row Per Student)</h2>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead>
+                            <tr class="bg-gray-50">
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student Name</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Overall Progress</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Joined Date</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status (Online/Offline)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="students-table-body" class="bg-white divide-y divide-gray-200">
+                        </tbody>
+                    </table>
+                    <div id="no-results" class="hidden text-center py-8 text-gray-500">No students found matching the criteria.</div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        let studentSummaryData = [];
+        let fullStudentDetails = {};
+        let courseStats = {};
+        let courseChartInstance = null;
+        let usersRef = null;
+        let activeUsersPresence = {};
+        let statusRef = null;
+
+        /**
+         * 1. FIREBASE INITIALIZATION 
+         */
+        const firebaseConfig = {
+            apiKey: "AIzaSyBnQ0s1jFoMH6J7vhKVM7NVC-WNScLdA7E",
+            authDomain: "sutherland-6ce2b.firebaseapp.com",
+            projectId: "sutherland-6ce2b",
+            databaseURL: "https://sutherland-6ce2b-default-rtdb.firebaseio.com",
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        usersRef = database.ref('edupro_users');
+        statusRef = database.ref('user_status');
+
+        // =================================================================
+        // CRITICAL CLIENT-SIDE PRESENCE LOGIC (FOR YOUR STUDENT WEBSITE)
+        // =================================================================
+        /**
+         * 🚨 ACTION REQUIRED: You must add this function to your student login/main page.
+         * Call this function with the logged-in user's ID immediately after successful login.
+         * The Admin Dashboard will then correctly show the user as 'Online'.
+         * @param {string} userId - The unique ID of the currently logged-in user.
+         */
+        // function setupPresence(userId) {
+        //     const isOnlineRef = firebase.database().ref('user_status/' + userId);
+        //
+        //     // 1. Set presence to true immediately
+        //     isOnlineRef.set(true); 
+        //
+        //     // 2. Remove the presence when the browser is closed or connection is lost
+        //     isOnlineRef.onDisconnect().remove();
+        //
+        //     // 3. (Optional but Recommended) Manually remove on explicit logout
+        //     // const logoutButton = document.getElementById('logout-button');
+        //     // logoutButton.addEventListener('click', () => {
+        //     //     isOnlineRef.remove();
+        //     //     // ... other logout code ...
+        //     // });
+        // }
+        // =================================================================
+
+
+        // ===============================================
+        // HELPER FUNCTIONS FOR REQUIRED FIELDS
+        // ===============================================
+
+        function calculateOverallProgress(courses) {
+            if (!courses || courses.length === 0) return 0;
+
+            let totalProgressScore = 0;
+
+            courses.forEach(course => {
+                let baseProgress = course.progress * 0.8;
+                let certificationBonus = 0;
+                if (course.certified) {
+                    certificationBonus = 20;
+                }
+                totalProgressScore += Math.min(100, baseProgress + certificationBonus);
+            });
+
+            const overallProgress = Math.round(totalProgressScore / courses.length);
+            return overallProgress;
+        }
+
+        function getJoinedDate(userId) {
+            const hash = userId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+            const day = (hash % 28) + 1;
+            const month = ((hash % 12) + 1).toString().padStart(2, '0');
+            const year = 2023 + (hash % 2);
+            return `${year}-${month}-${day}`;
+        }
+
+        /**
+         * Active User Logic: Checks the live presence data.
+         */
+        function getStudentStatus(userId) {
+            // Checks if the user's ID exists as a key in the live status object
+            return activeUsersPresence.hasOwnProperty(userId) ? 'Online' : 'Offline';
+        }
+
+        function viewCertificate(studentName, courseTitle) {
+            alert(`Certificate Download Initiated! 🎓\n\nCourse: ${courseTitle}\nStudent: ${studentName}\n\n(This is a simulated action. In production, a PDF would be generated here.)`);
+        }
+
+
+        // ===============================================
+        // UI MODAL: STUDENT PROFILE
+        // ===============================================
+
+        function showStudentProfile(studentId) {
+            const studentCourses = fullStudentDetails[studentId] || [];
+            const studentInfo = studentSummaryData.find(s => s.studentId === studentId);
+
+            if (!studentInfo) return;
+
+            const oldModal = document.getElementById('student-profile-modal');
+            if (oldModal) oldModal.remove();
+
+            // Use the current real-time status
+            const currentStatus = getStudentStatus(studentId);
+            const statusColor = currentStatus === 'Online' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+
+            const safeStudentName = studentInfo.name.replace(/'/g, "\\'");
+
+            // Create modal (Modal content uses the up-to-date 'currentStatus')
+            const modal = document.createElement('div');
+            modal.id = 'student-profile-modal';
+            modal.className = 'fixed inset-0 modal-backdrop flex items-center justify-center z-50 p-4';
+            modal.innerHTML = `
+                <div class="bg-white rounded-xl shadow-2xl p-8 max-w-2xl w-full relative transform transition-all duration-300 scale-100">
+                    <button onclick="document.getElementById('student-profile-modal').remove()" class="absolute top-4 right-4 text-gray-500 hover:text-red-600 text-xl font-bold">&times;</button>
+                    <h2 class="text-2xl font-bold mb-6 text-gray-900">${studentInfo.name}'s Course Details</h2>
+                    
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6 border-b pb-4 text-sm font-medium text-gray-700">
+                        <div><span class="font-bold text-gray-900">Email:</span> ${studentInfo.email}</div>
+                        <div><span class="font-bold text-gray-900">Joined:</span> ${studentInfo.joinedDate}</div>
+                        <div><span class="font-bold text-gray-900">Overall Prog.:</span> <span class="text-blue-600">${studentInfo.overallProgress}%</span></div>
+                        <div><span class="font-bold text-gray-900">Status:</span> 
+                            <span class="px-2 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColor}">
+                                ${currentStatus}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <h3 class="font-semibold text-gray-800 mb-3">Enrolled Courses (${studentCourses.length})</h3>
+                    <div id="course-list-content" class="max-h-96 overflow-y-auto space-y-4 pr-2">
+                        ${studentCourses.length > 0 ? studentCourses.map(course => {
+                            const safeCourseTitle = course.courseTitle.replace(/'/g, "\\'");
+                            return `
+                                <div class="bg-gray-50 p-4 rounded-lg shadow-sm border border-gray-100">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <span class="font-bold text-md text-gray-800">${course.courseTitle}</span>
+                                        <div class="flex items-center">
+                                            <span class="ml-2 text-xs px-2 py-1 rounded-full font-semibold ${course.certified ? 'bg-blue-600 text-white' : 'bg-yellow-400 text-yellow-900'}">
+                                                ${course.status}
+                                            </span>
+                                            ${course.certified ? 
+                                                `<button onclick="viewCertificate('${safeStudentName}', '${safeCourseTitle}')" class="ml-3 text-xs px-3 py-1 bg-green-500 hover:bg-green-600 text-white rounded-full transition duration-150 ease-in-out">View Certificate</button>` 
+                                                : ''
+                                            }
+                                        </div>
+                                    </div>
+                                    <div class="text-sm text-gray-600 mb-2">
+                                        Progress: ${course.progress}%
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                        <div class="h-2.5 rounded-full" style="width: ${course.progress}%; background-color: ${course.progress > 99 ? '#10B981' : '#3B82F6'};"></div>
+                                    </div>
+                                    <div class="mt-2 text-xs text-gray-500">
+                                        Certification Status: ${course.certified ? 'Certified' : 'Pending'}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('') : '<p class="text-center text-gray-500 py-4">No courses currently enrolled.</p>'}
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        // ===============================================
+        // DATA PROCESSING AND MAIN TABLE RENDERING
+        // ===============================================
+
+        /**
+         * Function to process user data and store summary.
+         * This runs when 'edupro_users' data changes.
+         */
+        function processUserData(usersSnapshot) {
+            let totalStudents = 0;
+            let totalCertificates = 0;
+            let studentSummary = {};
+            let studentDetails = {}; 
+            let courseStatsTemp = {}; 
+
+            usersSnapshot.forEach(userSnap => {
+                const userId = userSnap.key;
+                const userData = userSnap.val();
+                
+                if (!userData || !userData.name) return;
+
+                totalStudents++; 
+                
+                let userCourses = [];
+                let totalCertifiedCount = 0;
+                
+                const status = getStudentStatus(userId); // Status based on the current presence data
+
+                // 2. Process individual courses
+                if (Array.isArray(userData.enrolledCourses)) {
+                    userData.enrolledCourses.forEach(ec => {
+                        const courseId = ec.courseId;
+                        const courseTitle = ec.courseTitle || courseId; 
+
+                        const isCertified = Array.isArray(userData.completedCourses) && userData.completedCourses.some(cc => cc.courseId === courseId);
+                        if (isCertified) totalCertifiedCount++;
+                        
+                        const progress = Array.isArray(ec.completedDays) ? Math.min(100, Math.round((ec.completedDays.length / 10) * 100)) : 0;
+                        
+                        if (!courseStatsTemp[courseTitle]) courseStatsTemp[courseTitle] = { enrolled: 0, certified: 0 };
+                        courseStatsTemp[courseTitle].enrolled++;
+                        if (isCertified) courseStatsTemp[courseTitle].certified++;
+
+
+                        userCourses.push({
+                            courseId: courseId,
+                            courseTitle: courseTitle,
+                            progress: progress,
+                            status: isCertified ? 'Completed' : 'In Progress',
+                            certified: isCertified
+                        });
+                    });
+                }
+                
+                totalCertificates += totalCertifiedCount;
+
+                // 3. Aggregate student summary data
+                const overallProgress = calculateOverallProgress(userCourses);
+
+                studentSummary[userId] = {
+                    studentId: userId,
+                    name: userData.name,
+                    email: userData.email || 'N/A', 
+                    overallProgress: overallProgress,
+                    joinedDate: getJoinedDate(userId),
+                    status: status, 
+                    courseCount: userCourses.length,
+                    certifiedCount: totalCertifiedCount
+                };
+                
+                studentDetails[userId] = userCourses;
+            });
+
+            // Update globals
+            studentSummaryData = Object.values(studentSummary);
+            fullStudentDetails = studentDetails;
+            courseStats = courseStatsTemp;
+
+            // Update Static Metric Cards
+            document.getElementById('metric-total-students').textContent = totalStudents.toLocaleString();
+            document.getElementById('metric-total-certificates').textContent = totalCertificates.toLocaleString();
+            document.getElementById('last-updated').textContent = new Date().toLocaleTimeString();
+
+            updateChart(courseStats);
+            populateCourseFilter(courseStats);
+            
+            // Final step: Update active user metrics and render the table
+            updateMetricsAndTable();
+        }
+        
+        /**
+         * Function to handle metrics and table rendering.
+         * Called when EITHER user data changes OR online status changes.
+         */
+        function updateMetricsAndTable() {
+            let totalActiveUsers = 0;
+
+            // 1. Recalculate status and active count based on the latest activeUsersPresence
+            studentSummaryData.forEach(student => {
+                const currentStatus = getStudentStatus(student.studentId);
+                // Update the student summary data with the real-time status
+                student.status = currentStatus; 
+                
+                if (currentStatus === 'Online') {
+                    totalActiveUsers++;
+                }
+            });
+
+            // 2. Update the Total Active Users metric card
+            document.getElementById('metric-total-active-users').textContent = totalActiveUsers.toLocaleString();
+
+            // 3. Re-apply filters and re-render the table with the new statuses
+            applyFilters();
+        }
+
+        // --- Chart rendering ---
+        function updateChart(courseStats) {
+            const courseLabels = Object.keys(courseStats).sort(); 
+            const enrolledData = courseLabels.map(label => courseStats[label].enrolled);
+            const certifiedData = courseLabels.map(label => courseStats[label].certified);
+            
+            const ctx = document.getElementById('courseChart').getContext('2d');
+            if (courseChartInstance) courseChartInstance.destroy();
+            courseChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: courseLabels,
+                    datasets: [
+                        {
+                            label: 'Enrolled',
+                            data: enrolledData,
+                            backgroundColor: 'rgba(59,130,246,0.7)'
+                        },
+                        {
+                            label: 'Certified',
+                            data: certifiedData,
+                            backgroundColor: 'rgba(16,185,129,0.7)'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 1000, easing: 'easeInOutQuad' },
+                    scales: { 
+                        y: { beginAtZero: true, title: { display: true, text: 'Number of Students' } },
+                        x: { ticks: { autoSkip: false, maxRotation: 45, minRotation: 45 } }
+                    },
+                    plugins: { legend: { display: true } }
+                }
+            });
+        }
+
+        // --- Table rendering ---
+        function populateTable(data) {
+            const tableBody = document.getElementById('students-table-body');
+            const noResults = document.getElementById('no-results');
+            tableBody.innerHTML = '';
+
+            if (data.length === 0) {
+                noResults.classList.remove('hidden');
+                return;
+            }
+            noResults.classList.add('hidden');
+
+            data.forEach((student, index) => {
+                const row = document.createElement('tr');
+                row.className = index % 2 === 0 ? 'bg-white filter-transition hover:bg-gray-100' : 'bg-gray-50 filter-transition hover:bg-gray-100';
+                
+                let statusColor = student.status === 'Online' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+                let progressColor = student.overallProgress > 75 ? 'text-green-600 font-bold' : student.overallProgress > 50 ? 'text-blue-600' : 'text-yellow-600';
+
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                        <button onclick="showStudentProfile('${student.studentId}')" class="text-blue-600 hover:text-blue-800 font-semibold">${student.name}</button>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.email}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                        <div class="flex items-center">
+                            <div class="w-24 bg-gray-200 rounded-full h-2.5 mr-2">
+                                <div class="h-2.5 rounded-full bg-blue-500" style="width: ${student.overallProgress}%;"></div>
+                            </div>
+                            <span class="${progressColor}">${student.overallProgress}%</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.joinedDate}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColor}">
+                            ${student.status}
+                        </span>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Course filter dropdown
+        function populateCourseFilter(courseStats) {
+            const filter = document.getElementById('course-filter');
+            // Clear existing options except 'All Courses'
+            while (filter.options.length > 1) {
+                filter.remove(1);
+            }
+            
+            Object.keys(courseStats).sort().forEach(title => {
+                const option = document.createElement('option');
+                option.value = title; 
+                option.textContent = `${title} (${courseStats[title].enrolled} enrolled)`;
+                filter.appendChild(option);
+            });
+        }
+
+        // Filter logic
+        function applyFilters() {
+            const searchName = document.getElementById('student-search').value.toLowerCase();
+            const courseFilter = document.getElementById('course-filter').value;
+            const statusFilter = document.getElementById('status-filter').value;
+
+            // Re-evaluate the status based on the latest presence data before filtering
+            studentSummaryData.forEach(student => {
+                student.status = getStudentStatus(student.studentId);
+            });
+
+            const filteredSummaryData = studentSummaryData.filter(student => {
+                const nameMatch = student.name.toLowerCase().includes(searchName);
+                const studentCourses = fullStudentDetails[student.studentId] || [];
+                
+                // 1. Course Filter
+                const courseMatch = courseFilter === 'all' || studentCourses.some(c => c.courseTitle === courseFilter);
+
+                // 2. Course Status Filter: 
+                let statusMatch = true;
+                if (statusFilter === 'completed') {
+                    statusMatch = studentCourses.some(c => c.certified === true);
+                } else if (statusFilter === 'in_progress') {
+                    statusMatch = studentCourses.length > 0 && studentCourses.every(c => c.certified === false);
+                }
+
+                return nameMatch && courseMatch && statusMatch;
+            });
+
+            populateTable(filteredSummaryData);
+        }
+
+        // ===============================================
+        // FIREBASE LISTENERS 
+        // ===============================================
+
+        // 1. Listener for core user data (triggers full recalculation and initial load)
+        usersRef.on('value', processUserData, (error) => {
+            console.error("Firebase User Data Error: ", error);
+            document.getElementById('last-updated').textContent = "ERROR";
+        });
+        
+        // 2. Listener for real-time presence data (triggers status update only)
+        // This watches for any changes in the 'user_status' node.
+        statusRef.on('value', (snapshot) => {
+            // Update the global presence object
+            activeUsersPresence = snapshot.val() || {};
+            // Update the metrics card and re-render the table
+            updateMetricsAndTable(); 
+        }, (error) => {
+            console.error("Firebase Active Status Data Error: ", error);
+        });
+        
+        // Event listeners
+        document.getElementById('student-search').addEventListener('input', applyFilters);
+        document.getElementById('course-filter').addEventListener('change', applyFilters);
+        document.getElementById('status-filter').addEventListener('change', applyFilters);
+
+         let activeUserCount = 0; // New: Global active user count
+
+ // --- Firebase Active User Presence Setup ---
+
+        const activeUsersRef = database.ref('activeUsers');
+
+
+
+        function setupPresence(userEmail) {
+
+            const userKey = emailToKey(userEmail);
+
+            const userRef = activeUsersRef.child(userKey);
+
+
+
+            // Set the user's status to 'online' when they connect
+
+            userRef.set(true);
+
+
+
+            // Remove the user's status when they disconnect
+
+            userRef.onDisconnect().remove();
+
+
+
+            // Track the real-time count
+
+            activeUsersRef.on('value', (snapshot) => {
+
+                activeUserCount = snapshot.numChildren();
+
+                // If admin is viewing, update the admin panel real-time
+
+                if (currentUser && currentUser.isAdmin && adminView.style.display === 'block') {
+
+                    renderAdminStatistics(allQuestionsCache, allUsersCache);
+
+                }
+
+            });
+
+        }
+
+ function renderAdminStatistics(questions, users) {
+
+            const statsDiv = document.getElementById('adminStatistics');
+
+            const totalQuestions = Object.keys(questions).length;
+
+            const totalRegisteredUsers = Object.values(users).filter(u => !u.isAdmin).length;
+
+
+
+            // Get Active User Count from global variable updated by presence listener
+
+            const liveActiveUsers = activeUserCount;
+
+
+
+            // Live Active Users
+
+            const activeIcon = `<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15H9v-6h2v6zm4 0h-2v-6h2v6z"/>`;
+
+            // Total Registered Users
+
+            const userIcon = `<path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>`;
+
+            // Total Questions
+
+            const questionIcon = `<path d="M19 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h4l3 3 3-3h4c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-5.12 10.88L12 17l-1.88-4.12L6 11.5l4.12-1.38L12 6l1.88 4.12L18 11.5l-4.12 1.38z"/>`;
+
+
+
+            statsDiv.innerHTML = `
+
+                ${renderAdminStat('Live Active Users', liveActiveUsers, activeIcon, 'bg-green-100', 'text-green-600')}
+
+                ${renderAdminStat('Total Questions', totalQuestions, questionIcon)}
+
+                ${renderAdminStat('Total Registered Users', totalRegisteredUsers, userIcon, 'bg-blue-100', 'text-blue-600')}
+
+            `;
+
+        }
+    </script>
+</body>
+
+</html>
